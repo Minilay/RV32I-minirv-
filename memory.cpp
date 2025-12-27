@@ -66,6 +66,10 @@ extern "C" void mem_write(int waddr, int wdata, uint8_t wmask) {
     // printf("Mem at[%x] = %x\n", waddr, mem_read(addr));
 }
 
+void mem_reset() {
+    memset(memory, 0, MEM_SIZE);
+}
+
 bool mem_init(string filename) {
     std::ifstream file(filename, std::ios::binary);
     if (!file) {

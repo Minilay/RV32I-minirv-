@@ -21,25 +21,36 @@ using namespace std;
 bool TRACE;
 string INST_PATH;
 bool VERBOSE = false;
-
+int cycle = 0;
 vluint64_t sim_time = 0;
 VerilatedVcdC *m_trace = new VerilatedVcdC;
 
 
-
-void execute_dut(Vrv32i* dut, bool verbose=false) {
-  if (verbose) {
+void print_status(Vrv32i* dut, GoldRV* g, bool verbose) {
+    if (!verbose) return;
     printf("DUT PC: %x\n", dut->pc);
     printf("DUT Instruction: ");
     print_instruction(dut->instruction);
     printf("DUT REGS:\n");
     print_regs(dut->regs);
-  }
 
+    printf("GOLD PC: %x\n", g->GetPC());
+    printf("GOLD Instruction: ");
+    print_instruction(g->GetInstruction());
+    printf("GOLD REGS:\n");
+    print_regs(g->regs_);
+
+    printf("_-_-_-_-_-_-_-_-_-_-_-_\n");
+}
+
+void execute_dut(Vrv32i* dut) {
   dut->clk = 0; 
   dut->eval();
+  if (TRACE) m_trace->dump(sim_time++);
   dut->clk = 1; 
   dut->eval();
+  if (TRACE) m_trace->dump(sim_time++);
+  cycle++;
 }
 
 void reset(Vrv32i* dut, GoldRV* g) {
@@ -53,6 +64,7 @@ void reset(Vrv32i* dut, GoldRV* g) {
 }
 
 bool init(Vrv32i* dut, GoldRV* g) {
+  mem_reset();
   if (FROM_FILE) {
     if (!mem_init(INST_PATH)) {
       return false;
@@ -60,7 +72,7 @@ bool init(Vrv32i* dut, GoldRV* g) {
     g->LoadInstructions(INST_PATH);
   } else {
     mem_init_local(instr_mem);
-    g->LoadInstructions(instr_mem);
+    g->LoadInstructionsLocal(instr_mem);
   }
   
   reset(dut, g);
@@ -72,36 +84,34 @@ bool init(Vrv32i* dut, GoldRV* g) {
   return true;
 }
 
-bool deinit(Vrv32i* dut, GoldRV* g) {
+bool deinit(Vrv32i* dut, GoldRV* g, bool success) {
+  print_result(success);
   if (TRACE) m_trace->close();
+  printf("CYCLES TAKEN %2d\n", cycle);
   delete dut;
   delete g;
-  exit(EXIT_SUCCESS);
+  exit(success ? EXIT_SUCCESS : EXIT_FAILURE);
 }
 
-int execute_and_compare(Vrv32i* dut, GoldRV* g) {
-  bool status = g->ExecuteInstruction(VERBOSE);
-  execute_dut(dut, VERBOSE);
-
+void execute_and_compare(Vrv32i* dut, GoldRV* g) {
+  print_status(dut, g, VERBOSE);
   if (dut -> ebreak) {
-    printf("EBREAK encountered at dut. Ending simulation.\n");
-    return (dut -> regs[10] == 0);
+    bool status = (dut -> regs[10] == 0);
+    deinit(dut, g, status);
   }
-  if (!status){
-    printf("EBREAK encountered at gold model.");
-    // return (g->regs_[10] == 0);
-  }
+  
   if (!check_regs(dut->regs, g->regs_)) {
-    return 0;
+    print_status(dut, g, true);
+    deinit(dut, g, false);
   }
-  if (TRACE) m_trace->dump(sim_time);
-
-  return -1; 
+  
+  execute_dut(dut);
+  g->ExecuteInstruction(VERBOSE);
+  return; 
 }
- 
-int main(int argc, char** argv) {
 
-    for (int i = 0; i < argc; i++) {
+void setup_args(int argc, char** argv){
+  for (int i = 0; i < argc; i++) {
         string arg = argv[i];
         if (arg == "+trace") {
             TRACE = true;
@@ -111,32 +121,21 @@ int main(int argc, char** argv) {
             INST_PATH = arg.substr(11);
         }
     }
-
+}
+ 
+int main(int argc, char** argv) {
+    setup_args(argc, argv);
     Vrv32i *dut = new Vrv32i;
     GoldRV *g = new GoldRV;
     if (!init(dut, g)) {
       printf("\t\tInitialization failed.||\n");
       return 1;
     }
-    while (true) {
-      int status = execute_and_compare(dut, g);
-      if(status == 1){
-        print_result(true);
-        deinit(dut, g);
-        return 0;
-      } else if(status == 0) {
-        print_result(false);
-        deinit(dut, g);
-        return 1;
-      }
-      sim_time ++;
-      if (sim_time > MAX_SIM_TIME && MAX_SIM_TIME != 0)
-        break;
+    while (sim_time < MAX_SIM_TIME || MAX_SIM_TIME == 0) {
+      execute_and_compare(dut, g);
     }
     printf("Max simulation time reached.\n");
-    print_result(false);
-    deinit(dut, g);
-    return 1;
+    deinit(dut, g, false);
 }
 
 

@@ -18,11 +18,6 @@ bool check_regs(uint32_t* regs_dut, uint32_t* regs_gm)
     if (regs_dut[i] != regs_gm[i])
     {
       printf("Mismatch in register %d: DUT=0x%08x, GOLD=0x%08x\n", i, regs_dut[i], regs_gm[i]);          
-      printf("DUT Registers:\n");
-      print_regs(regs_dut);
-        
-      printf("GM Registers:\n");
-      print_regs(regs_gm);
       return false;
     }
   
@@ -96,6 +91,9 @@ void print_instruction(uint32_t instruction) {
 
             }
             break;
+        case 0b1110011: // EBREAK
+              printf("EBREAK\n");
+              break; 
         }
     printf("----------------------------\n");
 }

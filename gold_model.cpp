@@ -47,7 +47,7 @@ public:
     
     }
 
-    void LoadInstructions(const vector<uint32_t>& instructions)
+    void LoadInstructionsLocal(const vector<uint32_t>& instructions)
     {
         for (size_t i = 0; i < instructions.size(); i++) {
             rom[i] = instructions[i];
@@ -105,15 +105,8 @@ public:
 
     // Execute one instruction at PC
     // Returns true if a register was written
-    bool ExecuteInstruction(bool verbose=false)
+    void ExecuteInstruction(bool verbose=false)
     {
-        if (verbose) {
-            printf("GOLD PC: %x\n", GetPC());
-            printf("GOLD Instruction: ");
-            print_instruction(GetInstruction());
-            printf("GOLD REGS:\n");
-            print_regs(regs_);
-        }
         uint32_t instruction = GetInstruction();
 
         uint8_t opcode =    (instruction & 0x7f);
@@ -197,8 +190,9 @@ public:
                 break;
             
             case 0b1110011: // EBREAK
-                std::cout << "EBREAK encountered at PC: " << std::hex << pc_ << std::dec << std::endl;
-                return false;
+                std::cout << "EBREAK encountered at Gold Model. PC: " << std::hex << pc_ << std::dec << std::endl;
+                cin.get();
+                break;
             
             default:
                 std::cerr << "Unknown opcode: " << std::hex << (int)opcode << " at PC: " << pc_ << std::dec << std::endl;
@@ -206,7 +200,6 @@ public:
         }
          
         pc_ += 4;
-        return true;
     }
 
 };
