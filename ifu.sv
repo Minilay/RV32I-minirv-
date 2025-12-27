@@ -5,6 +5,8 @@ module ifu(
 
 import "DPI-C" context function int unsigned mem_read(input int unsigned addr);
 
-assign instruction = mem_read(addr);
+always @(*) begin
+    instruction = mem_read(addr);
+end
 
 endmodule

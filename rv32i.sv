@@ -45,7 +45,7 @@ pc pc_0(
 );
 
 ifu ifu_0(
-    .clk(clk),
+    // .clk(clk),
     .addr(pc),
     .instruction(instruction)
 );
@@ -94,7 +94,6 @@ alu_mux alu_mux_0(
 ram ram_o(
     .clk(clk),
     .wen(s),
-    .rst(rst),
     .wdata(r_rs2),
     .addr(sum),
     .data(rdata),

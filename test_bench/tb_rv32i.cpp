@@ -25,16 +25,6 @@ bool VERBOSE = false;
 vluint64_t sim_time = 0;
 VerilatedVcdC *m_trace = new VerilatedVcdC;
 
-int cycles = 0;
-
-void reset(Vrv32i* dut) {
-  dut->rst = 0;
-  dut->eval();
-  dut->rst = 1;
-  dut->eval();
-  dut->rst = 0;
-  dut->eval();
-}
 
 
 void execute_dut(Vrv32i* dut, bool verbose=false) {
@@ -50,30 +40,30 @@ void execute_dut(Vrv32i* dut, bool verbose=false) {
   dut->eval();
   dut->clk = 1; 
   dut->eval();
-  cycles ++;
 }
 
 void reset(Vrv32i* dut, GoldRV* g) {
-  reset(dut);
+  dut->rst = 0;
+  dut->eval();
+  dut->rst = 1;
+  dut->eval();
+  dut->rst = 0;
+  dut->eval();
   g->Reset();
 }
 
 bool init(Vrv32i* dut, GoldRV* g) {
-  dut->clk = 0;
-  dut->eval();
-
-  g->SetPC(MEM_OFFSET);
-  dut->pc = MEM_OFFSET;
   if (FROM_FILE) {
     if (!mem_init(INST_PATH)) {
       return false;
     }
     g->LoadInstructions(INST_PATH);
   } else {
-    mem_init(instr_mem);
+    mem_init_local(instr_mem);
     g->LoadInstructions(instr_mem);
   }
   
+  reset(dut, g);
   if (TRACE) {
     Verilated::traceEverOn(true);
     dut->trace(m_trace, 5);
@@ -124,7 +114,6 @@ int main(int argc, char** argv) {
 
     Vrv32i *dut = new Vrv32i;
     GoldRV *g = new GoldRV;
-    // reset(dut, g);
     if (!init(dut, g)) {
       printf("\t\tInitialization failed.||\n");
       return 1;
