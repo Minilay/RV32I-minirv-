@@ -47,7 +47,7 @@ VM_USER_CLASSES = \
 
 # User .cpp directories (from .cpp's on Verilator command line)
 VM_USER_DIR = \
-	../../am-kernels/tests/cpu-tests \
+	../../am-kernels/tests/am-tests \
 	../test_bench \
 
 

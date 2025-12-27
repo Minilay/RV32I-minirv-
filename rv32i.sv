@@ -44,8 +44,8 @@ pc pc_0(
     .q(pc)
 );
 
-srom srom_0(
-    // .clk(clk),
+ifu ifu_0(
+    .clk(clk),
     .addr(pc),
     .instruction(instruction)
 );

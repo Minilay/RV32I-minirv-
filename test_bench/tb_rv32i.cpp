@@ -25,7 +25,8 @@ bool VERBOSE = false;
 vluint64_t sim_time = 0;
 VerilatedVcdC *m_trace = new VerilatedVcdC;
 
-  
+int cycles = 0;
+
 void reset(Vrv32i* dut) {
   dut->rst = 0;
   dut->eval();
@@ -49,6 +50,7 @@ void execute_dut(Vrv32i* dut, bool verbose=false) {
   dut->eval();
   dut->clk = 1; 
   dut->eval();
+  cycles ++;
 }
 
 void reset(Vrv32i* dut, GoldRV* g) {
@@ -57,10 +59,11 @@ void reset(Vrv32i* dut, GoldRV* g) {
 }
 
 bool init(Vrv32i* dut, GoldRV* g) {
+  dut->clk = 0;
   dut->eval();
 
-  dut->pc = MEM_OFFSET;
   g->SetPC(MEM_OFFSET);
+  dut->pc = MEM_OFFSET;
   if (FROM_FILE) {
     if (!mem_init(INST_PATH)) {
       return false;
@@ -87,8 +90,8 @@ bool deinit(Vrv32i* dut, GoldRV* g) {
 }
 
 int execute_and_compare(Vrv32i* dut, GoldRV* g) {
-  execute_dut(dut, VERBOSE);
   bool status = g->ExecuteInstruction(VERBOSE);
+  execute_dut(dut, VERBOSE);
 
   if (dut -> ebreak) {
     printf("EBREAK encountered at dut. Ending simulation.\n");

@@ -4,11 +4,10 @@
 #include <fstream>
 #include "mem_config.h"
 #include "../test_bench/helper.cpp"
-#define OP_ADD 0x00
-#define OP_LI 0x02
-#define OP_BNER0 0x03
+#include <sys/time.h>
 
 using namespace std;
+
 class GoldRV {
 
 private:
@@ -82,6 +81,16 @@ public:
 
     uint32_t GetRAM(uint32_t index)
     {
+        if (index == DEVICE_OFFSET + 4) {
+            extern int UART_STATUS;
+            return UART_STATUS;
+        } else if (index == TIME_OFFSET) {
+            extern unsigned long long time_stat;
+            return time_stat & 0xFFFFFFFF;
+        } else if (index == TIME_OFFSET + 4) {
+            extern unsigned long long time_stat;
+            return time_stat >> 32;
+        }
         index -= MEM_OFFSET;
         return ram[index >> 2];
     }
@@ -142,6 +151,7 @@ public:
                     regs_[rd] = regs_[rs1] + regs_[rs2];
                 break;
             case 0b0000011: 
+
                 if (funct3 == 0b010) // LW
                 {
                     if (rd != 0) 
@@ -172,7 +182,7 @@ public:
                     {
                         // fputc(byte, stderr);
                         break;
-                    }
+                    } 
                     uint32_t word = GetRAM(addr);
                     word &= ~(0xFF << ((addr & 0x3) * 8));
                     word |= (byte << ((addr & 0x3) * 8));

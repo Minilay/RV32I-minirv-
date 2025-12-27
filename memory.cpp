@@ -6,15 +6,32 @@
 #include <vector>
 #include "memory.h"
 #include "mem_config.h"
+#include <sys/time.h>
 
-
+int UART_STATUS;
+unsigned long long time_stat;
 using namespace std;
 static uint8_t memory[MEM_SIZE];
+
+unsigned long long get_time() {
+    struct timeval tv;
+    gettimeofday(&tv, nullptr);
+    return (unsigned long long)tv.tv_sec * 1000000 + tv.tv_usec;
+}
+
 extern "C" uint32_t mem_read(uint32_t raddr) {
-// Return the 4-byte data at address `raddr & ~0x3u`.
     // printf("Reading from %08x\n", raddr);
-    if (raddr == 0x10000000) {
+    if (raddr == DEVICE_OFFSET) {
         return memory[raddr];
+    } else if (raddr == DEVICE_OFFSET + 4){
+        UART_STATUS = (rand() & 0x7) == 0 ? 0 : 1;
+        return UART_STATUS;     
+    } else if (raddr == TIME_OFFSET) {
+        time_stat = get_time();
+        return time_stat & 0xffffffff;
+    } else if (raddr == TIME_OFFSET + 4) {
+        time_stat = get_time();
+        return time_stat >> 32;
     }
     if (raddr + MEM_OFFSET + 3 >= MEM_SIZE || raddr < MEM_OFFSET ) {
         std::cerr << "DPI-MEM: read out of bounds at address " << std::hex << raddr << "\n";
