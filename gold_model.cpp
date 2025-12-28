@@ -17,12 +17,10 @@ private:
 public:
     uint32_t regs_[16];
     vector<uint32_t> ram;
-    vector<uint32_t> rom;
 
     GoldRV()
     {
         ram.resize(MEM_SIZE / 4, 0);
-        rom.resize(MEM_SIZE / 4, 0);
         Reset();
     }
 
@@ -39,7 +37,6 @@ public:
         uint32_t instr;
         size_t line_num = 0;
         while (file.read(reinterpret_cast<char*>(&instr), sizeof(instr))) {
-            rom[line_num] = instr;
             ram[line_num] = instr;
             line_num++;
             // printf("Loaded instruction: 0x%08x\n", instr);
@@ -50,7 +47,6 @@ public:
     void LoadInstructionsLocal(const vector<uint32_t>& instructions)
     {
         for (size_t i = 0; i < instructions.size(); i++) {
-            rom[i] = instructions[i];
             ram[i] = instructions[i];
         }
     }
@@ -76,7 +72,7 @@ public:
     uint32_t GetInstruction()
     {
         uint32_t ind = (pc_ - MEM_OFFSET) >> 2;
-        return rom[ind];
+        return ram[ind];
     }
 
     uint32_t GetRAM(uint32_t index)
@@ -85,11 +81,11 @@ public:
             extern int UART_STATUS;
             return UART_STATUS;
         } else if (index == TIME_OFFSET) {
-            extern unsigned long long time_stat;
-            return time_stat & 0xFFFFFFFF;
+            extern int time_stat_0;
+            return time_stat_0;
         } else if (index == TIME_OFFSET + 4) {
-            extern unsigned long long time_stat;
-            return time_stat >> 32;
+            extern int time_stat_1;
+            return time_stat_1;
         }
         index -= MEM_OFFSET;
         return ram[index >> 2];
@@ -103,6 +99,12 @@ public:
         ram[index >> 2] = value;
     }
 
+    void ResetRAM()
+    {
+        for (size_t i = 0; i < ram.size(); i++) {
+            ram[i] = 0;
+        }
+    }
     // Execute one instruction at PC
     // Returns true if a register was written
     void ExecuteInstruction(bool verbose=false)
@@ -162,8 +164,6 @@ public:
                     // printf("Instruction: 0x%08x\n", instruction);
                     if(rd != 0)
                         regs_[rd] = byte;
-                        
-                    
                 }
                 break;
             case 0b0100011:

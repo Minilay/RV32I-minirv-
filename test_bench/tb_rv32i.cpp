@@ -20,7 +20,8 @@ using namespace std;
 
 bool TRACE;
 string INST_PATH;
-bool VERBOSE = false;
+string WAVE_DIR;
+bool VERBOSE;
 int cycle = 0;
 vluint64_t sim_time = 0;
 VerilatedVcdC *m_trace = new VerilatedVcdC;
@@ -46,12 +47,20 @@ void print_status(Vrv32i* dut, GoldRV* g, bool verbose) {
 void execute_dut(Vrv32i* dut) {
   dut->clk = 0; 
   dut->eval();
-  if (TRACE) m_trace->dump(sim_time++);
+  if (TRACE)
+  {
+    m_trace->dump(sim_time);
+    sim_time++;
+  } 
   dut->clk = 1; 
   dut->eval();
-  if (TRACE) m_trace->dump(sim_time++);
+  if (TRACE) {
+    m_trace->dump(sim_time);
+  
+    sim_time++;
+  }
   cycle++;
-}
+} 
 
 void reset(Vrv32i* dut, GoldRV* g) {
   dut->rst = 0;
@@ -65,6 +74,7 @@ void reset(Vrv32i* dut, GoldRV* g) {
 
 bool init(Vrv32i* dut, GoldRV* g) {
   mem_reset();
+  g->ResetRAM();
   if (FROM_FILE) {
     if (!mem_init(INST_PATH)) {
       return false;
@@ -79,14 +89,18 @@ bool init(Vrv32i* dut, GoldRV* g) {
   if (TRACE) {
     Verilated::traceEverOn(true);
     dut->trace(m_trace, 5);
-    m_trace->open("waveform.vcd");
+    string vcd_path = WAVE_DIR + "/waveform.vcd";
+    cout << "VCD path: " << vcd_path << endl;
+    m_trace->open(vcd_path.c_str());
   }
   return true;
 }
 
 bool deinit(Vrv32i* dut, GoldRV* g, bool success) {
   print_result(success);
-  if (TRACE) m_trace->close();
+  if (TRACE){
+    m_trace->close();
+  } 
   printf("CYCLES TAKEN %2d\n", cycle);
   delete dut;
   delete g;
@@ -119,6 +133,8 @@ void setup_args(int argc, char** argv){
             VERBOSE = true;
         } else if (arg.rfind("+inst_path=", 0) == 0) {
             INST_PATH = arg.substr(11);
+        } else if (arg.rfind("+waveform_dir=", 0) == 0) {
+            WAVE_DIR = arg.substr(14);
         }
     }
 }
@@ -136,6 +152,7 @@ int main(int argc, char** argv) {
     }
     printf("Max simulation time reached.\n");
     deinit(dut, g, false);
+    return 0;
 }
 
 

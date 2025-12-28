@@ -9,7 +9,9 @@
 #include <sys/time.h>
 
 int UART_STATUS;
-unsigned long long time_stat;
+int time_stat_0;
+int time_stat_1;
+
 using namespace std;
 static uint8_t memory[MEM_SIZE];
 
@@ -27,11 +29,11 @@ extern "C" uint32_t mem_read(uint32_t raddr) {
         UART_STATUS = (rand() & 0x7) == 0 ? 0 : 1;
         return UART_STATUS;     
     } else if (raddr == TIME_OFFSET) {
-        time_stat = get_time();
-        return time_stat & 0xffffffff;
+        time_stat_0 = get_time() & 0xffffffff;
+        return time_stat_0;
     } else if (raddr == TIME_OFFSET + 4) {
-        time_stat = get_time();
-        return time_stat >> 32;
+        time_stat_1 = get_time() >> 32;
+        return time_stat_1;
     }
     if (raddr + MEM_OFFSET + 3 >= MEM_SIZE || raddr < MEM_OFFSET ) {
         std::cerr << "DPI-MEM: read out of bounds at address " << std::hex << raddr << "\n";
