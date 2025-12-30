@@ -1,12 +1,9 @@
 module ifu(
-    input  logic [31:0]  addr,
-    output wire [31:0]  instruction
+    input logic clk,
+    input logic rst,
+    input logic [31:0] pc,
+    output logic [31:0] instruciton
+
 );
-
-import "DPI-C" context function int unsigned mem_read(input int unsigned addr);
-
-always @(*) begin
-    instruction = mem_read(addr);
-end
 
 endmodule
